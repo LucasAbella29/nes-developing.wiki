@@ -75,3 +75,5 @@ Estas dos áreas contienen la información de color, una para el fondo y otra pa
 Para mostrar un tile en la pantalla, el índice de color de píxeles se toma de la Tabla de patrones y la Tabla de atributos. Ese índice se busca en la Paleta para obtener el color real.
 
 ![Sistema de PPU](http://www.nesmuseum.com/images/pputile.png)
+
+Para ver todos los gráficos, descargue el emulador [FCEUXD SP](http://www.fceux.com/web/home.html). Abre tu juego .NES y elige PPU Viewer en el menú Herramientas. Esto le mostrará todos los tiles de fondo activos, todos los tiles de sprites activos y las paletas de colores. A continuación, elija Nombre Visor de tabla en el menú Herramientas. Esto le mostrará los fondos como aparecerán en la pantalla. Si elige un juego que se desplaza como SMB, puede ver cómo se actualizan las secciones de fondo fuera de pantalla.
