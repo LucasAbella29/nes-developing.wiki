@@ -1,4 +1,4 @@
-# Datos Utiles:
+# Datos Utiles
 
 **KB**: el tamaño de la memoria aparece en KiloBytes o KB. 1KB = 1024 bytes. Todo es una potencia de 2, por lo que se usa 2 ^ 10 = 1024 en lugar de 1000. Si el uso de mayúsculas es diferente, el significado puede cambiar. Kb es Kilobits. Divide Kb por 8 para obtener KB, porque 1 byte = 8 bits.
 
