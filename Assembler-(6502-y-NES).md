@@ -203,3 +203,95 @@ BEQ $FF00  ; Branch if EQual, contnue running code there
 BNE $FF00  ; Branch if Not Equal - opposite above, jump is made when zero flag is clear
 ```
 
+# Estructura del Código NES
+### Empezando
+Esta sección tiene mucha información porque configurará todo para ejecutar su primer programa NES. Gran parte del código puede ser copiado/pegado y luego ignorado por ahora. El objetivo principal es conseguir que **NESASM** produzca algo útil.
+
+### encabezado de iNES
+El encabezado iNES de 16 bytes le brinda al emulador toda la información sobre el juego, incluido el mapeador, la duplicación de gráficos y los tamaños PRG/CHR. Puede incluir todo esto dentro de su archivo **asm** desde el principio.
+``` ASM
+  .inesprg 1   ; 1x 16KB bank of PRG code
+  .ineschr 1   ; 1x 8KB bank of CHR data
+  .inesmap 0   ; mapper 0 = NROM, no bank swapping
+  .inesmir 1   ; background mirroring (ignore for now)
+```
+
+### Banking
+NESASM organiza todo en código de 8KB y bancos de gráficos de 8KB. Para llenar el espacio de 16KB PRG se necesitan 2 bancos. Como la mayoría de las cosas en computación, la numeración comienza en 0. Para cada banco tiene que decirle al ensamblador dónde comenzará la memoria.
+``` ASM
+  .bank 0
+  .org $C000
+;some code here
+
+  .bank 1
+  .org $E000
+; more code here
+
+  .bank 2
+  .org $0000
+; graphics here
+```
+
+### Añadiendo archivos binarios
+Los archivos de datos adicionales se utilizan con frecuencia para datos gráficos o datos de nivel. La directiva **incbin** se puede usar para incluir esos datos en su archivo .NES. Estos datos aún no se utilizarán, pero se necesitan para que el tamaño del archivo .NES coincida con el encabezado de iNES.
+``` ASM
+  .bank 2
+  .org $0000
+  .incbin "mario.chr"   ;includes 8KB graphics file from SMB1
+```
+
+### Vectores
+Habrá tres veces que el procesador NES interrumpirá su código y saltará a una nueva ubicación. Estos vectores, que se encuentran en la ROM de PRG, le indican al procesador a dónde ir cuando eso suceda.
+
+**Vector de NMI**: esto ocurre una vez por fotograma de video, cuando está habilitado. La PPU le dice al procesador que está iniciando el tiempo VBlank y está disponible para actualizaciones de gráficos.
+**Vector RESET**: esto sucede cada vez que se inicia el NES o se presiona el botón de reinicio.
+**Vector de IRQ**: esto se activa desde algunos chips de mapeador o interrupciones de audio.
+
+Estos tres siempre deben aparecer en su archivo de ensamblador en el orden correcto. La directiva .dw se usa para definir una palabra de datos (1 palabra = 2 bytes):
+``` ASM
+  .bank 1
+  .org $FFFA     ;first of the three vectors starts here
+  .dw NMI        ;when an NMI happens (once per frame if enabled) the 
+                   ;processor will jump to the label NMI:
+  .dw RESET      ;when the processor first turns on or is reset, it will jump
+                   ;to the label RESET:
+  .dw 0          ;external interrupt IRQ
+```
+
+### Restablecer Código
+El vector de restablecimiento se estableció en la etiqueta RESET, de modo que cuando se inicie el procesador, se iniciará desde RESET: utilizando la directiva .org, ese código se establece en un espacio en la ROM del juego. Un par de modos se establecen justo al principio. No estamos usando IRQs, por lo que están desactivados. El procesador NES 6502 no tiene un modo decimal, por lo que también está desactivado. Esta sección NO incluye todo lo necesario para ejecutar el código en la NES real, pero funcionará con el emulador FCEUXD SP. Más código de restablecimiento se añadirá más adelante.
+``` ASM
+  .bank 0
+  .org $C000
+RESET:
+  SEI        ; disable IRQs
+  CLD        ; disable decimal mode
+```
+
+### Completando el programa
+¡Tu primer programa será muy emocionante, mostrando una pantalla completa de un color! Para hacer esto se debe escribir la primera configuración de PPU. Esto se hace a la dirección de memoria $2001. El 76543210 es el número de bits, de 7 a 0. Esos 8 bits forman el byte que escribirá en $2001.
+``` TXT
+PPUMASK ($2001)
+
+76543210
+||||||||
+|||||||+- Grayscale (0: normal color; 1: AND all palette entries
+|||||||   with 0x30, effectively producing a monochrome display;
+|||||||   note that colour emphasis STILL works when this is on!)
+||||||+-- Disable background clipping in leftmost 8 pixels of screen
+|||||+--- Disable sprite clipping in leftmost 8 pixels of screen
+||||+---- Enable background rendering
+|||+----- Enable sprite rendering
+||+------ Intensify reds (and darken other colors)
+|+------- Intensify greens (and darken other colors)
++-------- Intensify blues (and darken other colors)
+```
+
+Entonces, si desea habilitar los sprites, configure el bit 3 en 1. Para este programa, los bits 7, 6, 5 se usarán para configurar el color de la pantalla:
+``` ASM
+  LDA %10000000   ;intensify blues
+  STA $2001
+Forever:
+  JMP Forever     ;infinite loop
+```
+
