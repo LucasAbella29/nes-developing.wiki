@@ -95,3 +95,111 @@ El registro de índice Y (Y) funciona casi igual que X. Algunas instrucciones so
 
 ### Registro de estado
 El registro de estado contiene indicadores con información sobre la última instrucción. Por ejemplo, al hacer una resta puede verificar si el resultado fue un cero.
+
+# 6502 conjunto de instrucciones
+Estas son solo las instrucciones más comunes y básicas. La mayoría tiene algunas opciones diferentes que se utilizarán más adelante. También hay algunas instrucciones más complicadas para cubrir más adelante.
+
+### Opcodes de carga/almacenamiento comunes
+``` ASM
+LDA #$0A   ; LoaD the value 0A into the accumulator A
+           ; the number part of the opcode can be a value or an address
+           ; if the value is zero, the zero flag will be set.
+
+LDX $0000  ; LoaD the value at address $0000 into the index register X
+           ; if the value is zero, the zero flag will be set.
+
+LDY #$FF   ; LoaD the value $FF into the index register Y
+           ; if the value is zero, the zero flag will be set.
+
+STA $2000  ; STore the value from accumulator A into the address $2000
+           ; the number part must be an address
+
+STX $4016  ; STore value in X into $4016
+           ; the number part must be an address
+
+STY $0101  ; STore Y into $0101
+           ; the number part must be an address
+
+TAX        ; Transfer the value from A into X
+           ; if the value is zero, the zero flag will be set
+
+TAY        ; Transfer A into Y
+           ; if the value is zero, the zero flag will be set
+
+TXA        ; Transfer X into A
+           ; if the value is zero, the zero flag will be set
+
+TYA        ; Transfer Y into A
+           ; if the value is zero, the zero flag will be set
+```
+
+### Opcodes matemáticos comunes
+``` ASM
+ADC #$01   ; ADd with Carry
+           ; A = A + $01 + carry
+           ; if the result is zero, the zero flag will be set
+
+SBC #$80   ; SuBtract with Carry
+           ; A = A - $80 - (1 - carry)
+           ; if the result is zero, the zero flag will be set
+
+CLC        ; CLear Carry flag in status register
+           ; usually this should be done before ADC
+
+SEC        ; SEt Carry flag in status register
+           ; usually this should be done before SBC
+
+INC $0100  ; INCrement value at address $0100
+           ; if the result is zero, the zero flag will be set
+
+DEC $0001  ; DECrement $0001
+           ; if the result is zero, the zero flag will be set
+
+INY        ; INcrement Y register
+           ; if the result is zero, the zero flag will be set
+
+INX        ; INcrement X register
+           ; if the result is zero, the zero flag will be set
+
+DEY        ; DEcrement Y
+           ; if the result is zero, the zero flag will be set
+
+DEX        ; DEcrement X
+           ; if the result is zero, the zero flag will be set
+
+ASL A      ; Arithmetic Shift Left
+           ; shift all bits one position to the left
+           ; this is a multiply by 2
+           ; if the result is zero, the zero flag will be set
+
+LSR $6000  ; Logical Shift Right
+           ; shift all bits one position to the right
+           ; this is a divide by 2
+           ; if the result is zero, the zero flag will be set
+```
+
+### Opcodes de comparación comunes
+``` ASM
+CMP #$01   ; CoMPare A to the value $01
+           ; this actually does a subtract, but does not keep the result
+           ; instead you check the status register to check for equal, 
+           ; less than, or greater than
+
+CPX $0050  ; ComPare X to the value at address $0050
+
+CPY #$FF   ; ComPare Y to the value $FF
+```
+
+### Opcodes de flujo de control comunes
+``` ASM
+JMP $8000  ; JuMP to $8000, continue running code there
+
+BEQ $FF00  ; Branch if EQual, contnue running code there
+           ; first you would do a CMP, which clears or sets the zero flag
+           ; then the BEQ will check the zero flag
+           ; if zero is set (values were equal) the code jumps to $FF00 and runs there
+           ; if zero is clear (values not equal) there is no jump, runs next instruction
+
+BNE $FF00  ; Branch if Not Equal - opposite above, jump is made when zero flag is clear
+```
+
