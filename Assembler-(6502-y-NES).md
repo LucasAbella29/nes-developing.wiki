@@ -54,3 +54,44 @@ MyFunction:        ; loads FF into accumulator
   JMP MyFunction
 ```
 Este código solo ejecutará continuamente el bucle, cargando el valor hexadecimal $FF en el acumulador cada vez.
+
+# Descripción general del procesador 6502
+El 6502 es un procesador de 8 bits con un bus de direcciones de 16 bits. Puede acceder a 64KB de memoria sin cambio de banco. En la NES, este espacio de memoria se divide en RAM, acceso a PPU, audio, controlador y ROM del juego.
+``` TXT
+$0000-0800 - Internal RAM, 2KB chip in the NES
+$2000-2007 - PPU access ports
+$4000-4017 - Audio and controller access ports
+$6000-7FFF - Optional WRAM inside the game cart
+$8000-FFFF - Game cart ROM
+```
+Cualquiera de las secciones del cartucho del juego se puede cambiar de banco para obtener acceso a más memoria.
+
+# Descripción general del ensamblador del 6502
+El lenguaje ensamblador para 6502 comienza con un código de 3 caracteres para la instrucción "opcode". Hay 56 instrucciones, 10 de las cuales usarás frecuentemente. Muchas instrucciones tendrán un valor después del código de operación, que puede escribir en decimal o hexadecimal. Si ese valor comienza con un **#**, entonces significa usar el número real. Si el valor no tiene, entonces # entonces significa usar el valor en esa dirección. Entonces, LDA #$05 significa cargar el valor 5, LDA $0005 significa cargar el valor que se almacena en la dirección $0005.
+
+# 6502 registros
+Un registro es un lugar dentro del procesador que tiene un valor. El 6502 tiene tres registros de 8 bits y un registro de estado que utilizará. Todo su procesamiento de datos utiliza estos registros.
+
+### Acumulador
+El Acumulador (A) es el registro principal de 8 bits para cargar, almacenar, comparar y hacer cálculos matemáticos con datos. Algunas de las operaciones más frecuentes son:
+``` ASM
+  LDA #$FF  ;load the hex value $FF (decimal 256) into A
+  STA $0000 ;store the accumulator into memory location $0000, internal RAM
+```
+
+### Índice de registro X
+El registro de índice X (X) es otro registro de 8 bits, generalmente utilizado para el conteo o acceso a la memoria. En los bucles, utilizará este registro para realizar un seguimiento de cuántas veces ha ido el bucle, mientras utiliza A para procesar los datos. Algunas operaciones frecuentes son:
+``` ASM
+  LDX $0000 ;load the value at memory location $0000 into X
+  INX       ;increment X   X = X + 1
+```
+
+### Índice de registro Y
+El registro de índice Y (Y) funciona casi igual que X. Algunas instrucciones solo funcionan con X y no con Y. Algunas operaciones son:
+``` ASM
+  STY $00BA ;store Y into memory location $00BA
+  TYA       ;transfer Y into Accumulator
+```
+
+### Registro de estado
+El registro de estado contiene indicadores con información sobre la última instrucción. Por ejemplo, al hacer una resta puede verificar si el resultado fue un cero.
