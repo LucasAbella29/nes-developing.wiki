@@ -1,0 +1,24 @@
+Hay tres componentes utilizados para generar fondos en la NES. Primero está la paleta de colores de fondo, que se usa para seleccionar los colores que se usarán en la pantalla. A continuación se encuentra la tabla de nombres que indica el diseño de los gráficos. Finalmente, está la tabla de atributos que asigna los colores de la paleta a las áreas en la pantalla.
+
+## Paleta de fondo
+Al igual que los sprites, hay 16 colores en la **paleta de fondo**. Nuestras aplicaciones anteriores ya estaban cargando una paleta de fondo, pero aún no estaba siendo utilizada. Puede utilizar el Visor de PPU en FCEUXD SP para ver las paletas de colores.
+
+## Nametables
+Al igual que los sprites, las imágenes de fondo se componen de mosaicos de 8x8 píxeles. La resolución de video de la pantalla es de 32x30 mosaicos, o 256x240 píxeles. Los sistemas PAL mostrarán esta resolución completa, pero NTSC recorta las filas de píxeles superior 8 y inferior 8 para una resolución final de 256x224. Además, los televisores en cualquier sistema pueden recortar otras pocas filas en la parte superior o inferior.
+
+Una pantalla llena de mosaicos de fondo se denomina tabla de nombres, y la NES tiene suficiente RAM interna conectada a la PPU para dos tablas de nombre. Solo se utilizará uno aquí. La tabla de nombres tiene un byte (0-255) para el que los gráficos de 8x8 píxeles se dibujan en la pantalla. La tabla de nombres que usaremos comienza en la dirección PPU $2000 y ocupa 960 bytes (32x30). Puede utilizar el visor de nombres en FCEUXD SP para ver todas las tablas de nombres.
+
+## Tablas de atributos
+Las tablas de atributos pueden ser las cosas más difíciles de entender y establecen muchas de las limitaciones gráficas. Cada tabla de nombres tiene una tabla de atributos que establece qué colores de la paleta se utilizarán en las secciones de la pantalla. La tabla de atributos se almacena en la misma RAM interna que la tabla de nombres, y usaremos la que comienza en la dirección PPU $23C0 ($2000 + 960).
+
+Primero, la pantalla se divide en una cuadrícula de 32x32 píxeles, o 4x4. Cada byte en la tabla de atributos establece el grupo de colores (0-3) en la paleta de fondo que se usará en esa área. Esa área de baldosas 4x4 se divide nuevamente en 4 cuadrículas de baldosas 2x2. Se asignan dos bits del byte de la tabla de atributos a cada área 2x2. Ese es el tamaño de un bloque en SMB. Esta limitación significa que solo se pueden usar 4 colores (un grupo de colores) en cualquier sección de fondo de 16x16 píxeles. Una sección de tubería SMB verde no puede usar el color rojo porque ya usa 4 colores.
+
+Cuando se mira una pantalla SMB de muestra, primero se agrega la cuadrícula de mosaicos 4x4 y la paleta se muestra en la parte inferior:
+
+![División del fondo](http://www.nintendoagemedia.com/users/142/photobucket/F837623F-9C98-E50B-F4D377EE82FA2BDA.png)
+
+Puede ver que hay 8 cuadrados de cuadrícula horizontalmente, por lo que habrá 8 bytes de atributo horizontalmente. Luego, cada uno de esos cuadros de cuadrícula se divide en secciones de mosaico de 2x2 para generar el byte de atributo:
+
+![](http://www.nintendoagemedia.com/users/142/photobucket/F8376193-9343-AF0D-B8DA7BD8B7DD9301.png)
+
+Ninguna área de 16x16 puede usar más de 4 colores, por lo que el signo de interrogación y el bloque no pueden usar los verdes de la paleta.
