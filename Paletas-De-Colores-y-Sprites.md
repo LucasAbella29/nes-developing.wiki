@@ -61,3 +61,56 @@ La forma más rápida y sencilla de transferir tus sprites a la memoria de sprit
 ```
 
 Una vez que se realiza la segunda escritura, la transferencia DMA se iniciará automáticamente. Todos los datos de los 64 sprites serán copiados. Al igual que todas las actualizaciones de gráficos, esto debe hacerse al comienzo del período VBlank, por lo que se incluirá en la sección de NMI de su código.
+
+### Datos de Sprite
+Cada sprite necesita 4 bytes de datos para su posición e información de tiles en este orden:
+
+1. **Posición Y**: posición vertical del sprite en la pantalla. $00 es la parte superior de la pantalla. Cualquier cosa por encima de $EF está fuera de la parte inferior de la pantalla.
+2. **Número de tile**: este es el número de tile (0 a 256) para el gráfico que se tomará de una tabla de patrones.
+3. **Atributos**: este byte contiene color y muestra información:
+``` TXT
+  76543210
+  |||   ||
+  |||   ++- Color Palette of sprite.  Choose which set of 4 from the 16 colors to use
+  |||
+  ||+------ Priority (0: in front of background; 1: behind background)
+  |+------- Flip sprite horizontally
+  +-------- Flip sprite vertically
+```
+4. **Posición X**: posición horizontal en la pantalla. $00 es el lado izquierdo, cualquier cosa por encima de $F9 está fuera de la pantalla.
+
+Esos 4 bytes se repiten 64 veces (un conjunto por sprite) para llenar los 256 bytes de memoria de sprite. Si desea editar el sprite 0, cambia los bytes $0200-0203. Sprite 1 estará en $0204-0207, sprite 2 estará en $0208-020B, etc.
+
+### Habilitando los NMI/Sprites
+El puerto PPU $2001 se usa de nuevo para habilitar sprites. Si establece el bit 4 en 1, aparecerán. NMI también necesita estar activado, por lo que Sprite DMA se ejecutará y los sprites se copiarán en cada fotograma. Esto se hace con el puerto PPU $2000. La Tabla de patrones 0 también se selecciona para elegir sprites. El fondo vendrá de la Tabla de patrones 1 cuando se agregue más adelante.
+``` TXT
+  PPUCTRL ($2000)
+  76543210
+  | ||||||
+  | ||||++- Base nametable address
+  | ||||    (0 = $2000; 1 = $2400; 2 = $2800; 3 = $2C00)
+  | |||+--- VRAM address increment per CPU read/write of PPUDATA
+  | |||     (0: increment by 1, going across; 1: increment by 32, going down)
+  | ||+---- Sprite pattern table address for 8x8 sprites (0: $0000; 1: $1000)
+  | |+----- Background pattern table address (0: $0000; 1: $1000)
+  | +------ Sprite size (0: 8x8; 1: 8x16)
+  |
+  +-------- Generate an NMI at the start of the
+            vertical blanking interval vblank (0: off; 1: on)
+```
+Y el nuevo código para configurar los datos de sprites:
+``` ASM
+  LDA #$80
+  STA $0200        ;put sprite 0 in center ($80) of screen vertically
+  STA $0203        ;put sprite 0 in center ($80) of screen horizontally
+  LDA #$00
+  STA $0201        ;tile number = 0
+  STA $0202        ;color palette = 0, no flipping
+
+  LDA #%10000000   ; enable NMI, sprites from Pattern Table 0
+  STA $2000
+
+  LDA #%00010000   ; no intensify (black background), enable sprites
+  STA $2001
+```
+
