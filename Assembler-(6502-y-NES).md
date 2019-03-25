@@ -295,3 +295,10 @@ Forever:
   JMP Forever     ;infinite loop
 ```
 
+### Probando el ejemplo
+Dentro de la carpeta "Ejemplos" incluida dentro del repositorio, se encuentra el primer ejemplo llamado "background". Para compilarlo se le debe pasar el archivo **.asm**:
+``` BASH
+$ NESASM3 background.asm
+```
+
+Esto genera un archivo `background.nes` el cual puede ejecutarse dentro del emulador **fceux**.
