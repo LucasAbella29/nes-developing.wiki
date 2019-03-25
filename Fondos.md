@@ -22,3 +22,83 @@ Puede ver que hay 8 cuadrados de cuadrícula horizontalmente, por lo que habrá 
 ![](http://www.nintendoagemedia.com/users/142/photobucket/F8376193-9343-AF0D-B8DA7BD8B7DD9301.png)
 
 Ninguna área de 16x16 puede usar más de 4 colores, por lo que el signo de interrogación y el bloque no pueden usar los verdes de la paleta.
+
+## Cargando los datos
+Para configurar los gráficos de fondo, sus datos deben definirse en su ROM mediante la directiva .db y luego copiarse a la RAM de PPU. Algunas herramientas gráficas generarán estos datos, pero aquí solo se hará de forma manual. Para mantenerlo más corto, solo se crearán unas pocas filas de gráficos. El mismo archivo CHR de SMB se usará aquí también. Primero se definen los datos de la tabla de nombres, con cada fila de gráficos dividida en dos secciones de 16 bytes para mantener las líneas más cortas:
+``` ASM
+nametable:
+  .db $24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24  ;;row 1
+  .db $24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24  ;;all sky ($24 = sky)
+
+  .db $24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24  ;;row 2
+  .db $24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24  ;;all sky
+
+  .db $24,$24,$24,$24,$45,$45,$24,$24,$45,$45,$45,$45,$45,$45,$24,$24  ;;row 3
+  .db $24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$53,$54,$24,$24  ;;some brick tops
+
+  .db $24,$24,$24,$24,$47,$47,$24,$24,$47,$47,$47,$47,$47,$47,$24,$24  ;;row 4
+  .db $24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$24,$55,$56,$24,$24  ;;brick bottoms
+```
+
+Luego se definen los datos de la tabla de atributos. Cada byte cubre tiles de 4x4, por lo que solo se necesitan 8 bytes aquí. Se usa binario, por lo que editar los 2 bits por área de mosaico 2x2 es más fácil:
+``` ASM
+attribute:
+  .db %00000000, %00010000, %0010000, %00010000, %00000000, %00000000, %00000000, %00110000
+```
+
+Y finalmente se utiliza la misma paleta de colores que SMB:
+``` ASM
+palette:
+  .db $22,$29,$1A,$0F,  $22,$36,$17,$0F,  $22,$30,$21,$0F,  $22,$27,$17,$0F
+```
+
+Al igual que nuestra carga de paletas anterior, se utiliza un bucle para copiar un número específico de bytes desde una ubicación de memoria a la PPU. Primero, la dirección de PPU se establece al comienzo de la tabla de nombres en $2000. Entonces nuestros 128 bytes de datos de fondo son copiados. A continuación, la dirección PPU se establece al comienzo de la tabla de atributos en $23C0 y se copian 8 bytes.
+``` ASM
+LoadBackground:
+  LDA $2002             ; read PPU status to reset the high/low latch
+  LDA #$20
+  STA $2006             ; write the high byte of $2000 address
+  LDA #$00
+  STA $2006             ; write the low byte of $2000 address
+  LDX #$00              ; start out at 0
+LoadBackgroundLoop:
+  LDA background, x     ; load data from address (background + the value in x)
+  STA $2007             ; write to PPU
+  INX                   ; X = X + 1
+  CPX #$80              ; Compare X to hex $80, decimal 128 - copying 128 bytes
+  BNE LoadBackgroundLoop  ; Branch to LoadBackgroundLoop if compare was Not Equal to zero
+                        ; if compare was equal to 128, keep going down
+              
+LoadAttribute:
+  LDA $2002             ; read PPU status to reset the high/low latch
+  LDA #$23
+  STA $2006             ; write the high byte of $23C0 address
+  LDA #$C0
+  STA $2006             ; write the low byte of $23C0 address
+  LDX #$00              ; start out at 0
+LoadAttributeLoop:
+  LDA attribute, x      ; load data from address (attribute + the value in x)
+  STA $2007             ; write to PPU
+  INX                   ; X = X + 1
+  CPX #$08              ; Compare X to hex $08, decimal 8 - copying 8 bytes
+  BNE LoadAttributeLoop
+```
+
+Los cambios finales son para decirle a la PPU que use los gráficos de la Tabla de patrones 0 para sprites, y la Tabla de patrones 1 para el fondo:
+``` ASM
+  LDA #%10010000 ;enable NMI, sprites from Pattern 0, background from Pattern 1
+  STA $2000
+```
+
+Habilitar la representación en segundo plano:
+``` ASM
+  LDA #%00011110 ; enable sprites, enable background
+  STA $2001
+```
+
+Y para decirle a la PPU que no estamos haciendo ningún desplazamiento al final de NMI:
+``` ASM
+  LDA #$00
+  STA $2005
+  STA $2005
+```
