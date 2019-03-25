@@ -95,3 +95,33 @@ Así que para borrar todos los otros bits al leer los controladores, el AND debe
   AND #%00000001
 ```
 
+# Instrucción BEQ
+La instrucción BNE se usó anteriormente en los bucles para derivar cuando no es igual a un valor comparado. Aquí se utilizará BEQ sin la instrucción de comparación con Rama cuando EQual a cero. Cuando no se presiona un botón, el valor será cero, por lo que se toma la rama. Eso omite todas las instrucciones que hacen algo cuando se presiona el botón:
+``` ASM
+ReadA: 
+  LDA $4016       ; player 1 - A
+  AND #%00000001  ; erase everything but bit 0
+  BEQ ReadADone   ; branch to ReadADone if button is NOT pressed (0)
+
+                  ; add instructions here to do something when button IS pressed (1)
+
+ReadADone:        ; handling this button is done
+```
+
+# Instrucciones CLC/ADC
+Para esta demostración usaremos el controlador del jugador 1 para mover el sprite de Mario. Para hacer eso necesitamos poder agregar valores. La instrucción ADC significa Add with Carry. Antes de agregar, debe asegurarse de que el transporte esté despejado, utilizando CLC. Esta muestra cargará la posición del sprite en A, borrará el acarreo, agregará uno al valor y luego lo almacenará nuevamente en la posición del sprite:
+``` ASM
+  LDA $0203   ; load sprite X (horizontal) position
+  CLC         ; make sure the carry flag is clear
+  ADC #$01    ; A = A + 1
+  STA $0203   ; save sprite X (horizontal) position
+```
+
+# Instrucciones SEC / SBC
+Para mover el sprite en la otra dirección, se necesita una resta. SBC es Restar con Carry. Esta vez se debe establecer el acarreo antes de hacer la resta:
+``` ASM
+  LDA $0203   ; load sprite position
+  SEC         ; make sure carry flag is set
+  SBC #$01    ; A = A - 1
+  STA $0203   ; save sprite position
+```
