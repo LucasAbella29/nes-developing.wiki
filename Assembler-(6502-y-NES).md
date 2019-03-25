@@ -296,7 +296,7 @@ Forever:
 ```
 
 ### Probando el ejemplo
-Dentro de la carpeta "Ejemplos" incluida dentro del repositorio, se encuentra el primer ejemplo llamado "background". Para compilarlo se le debe pasar el archivo **.asm**:
+Dentro de la carpeta "Ejemplos" incluida dentro del repositorio, se encuentra el primer ejemplo llamado "background". Para compilarlo se le debe pasar el archivo **.asm** al compilador **NESASM3**:
 ``` BASH
 $ NESASM3 background.asm
 ```
